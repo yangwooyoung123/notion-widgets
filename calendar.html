@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar</title>
+<style>
+  /* ── Liquid Glass 테마 ── */
+  :root{
+    --page:#ffffff;
+    --b1:#7fb2ff; --b2:#c59bff; --b3:#7fe3d4; --b4:#ffb4cf; --base:linear-gradient(160deg,#f1f4fa,#e4e9f3);
+    --glass:rgba(255,255,255,.34); --glass-2:rgba(255,255,255,.5); --glass-3:rgba(255,255,255,.22);
+    --edge:rgba(255,255,255,.75); --edge-soft:rgba(255,255,255,.35);
+    --text:#1d2433; --sub:rgba(29,36,51,.55); --accent:#2f6bff; --red:#ff4d6a;
+    --range:rgba(47,107,255,.16); --shadow:rgba(40,60,120,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --page:#191919;
+      --b1:#2a5bd7; --b2:#7a3fd1; --b3:#118a7e; --b4:#b8336a; --base:linear-gradient(160deg,#23262d,#16181d);
+      --glass:rgba(255,255,255,.08); --glass-2:rgba(255,255,255,.16); --glass-3:rgba(255,255,255,.05);
+      --edge:rgba(255,255,255,.35); --edge-soft:rgba(255,255,255,.12);
+      --text:#f3f5fa; --sub:rgba(243,245,250,.55); --accent:#8fb4ff; --red:#ff7a8f;
+      --range:rgba(143,180,255,.18); --shadow:rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--page)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Pretendard","Apple SD Gothic Neo","Segoe UI",sans-serif;color:var(--text);padding:2px;-webkit-font-smoothing:antialiased}
+
+  /* 유리 뒤에 깔리는 배경 */
+  .stage{position:relative;border-radius:24px;overflow:hidden;padding:12px;background:var(--base)}
+
+  /* 유리 공통 */
+  .glass{
+    position:relative;background:var(--glass);
+    -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+    border:1px solid var(--edge-soft);
+    box-shadow:inset 0 1px 0 var(--edge),inset 0 -1px 1px var(--edge-soft),0 10px 30px var(--shadow);
+  }
+  .glass::before{ /* 위쪽 반사광 */
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(160deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,.08) 28%,transparent 55%);
+    mix-blend-mode:overlay;
+  }
+  .card{border-radius:20px;padding:14px}
+  .card > *{position:relative}
+
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .label{font-size:10px;letter-spacing:.08em;color:var(--sub);font-weight:700}
+  .month{font-size:19px;font-weight:800;letter-spacing:-.02em;margin-top:1px}
+  .nav{display:flex;gap:4px;padding:3px;border-radius:999px}
+  .nav button{background:none;border:none;color:var(--text);cursor:pointer;font-size:14px;width:26px;height:26px;border-radius:999px;transition:background .2s}
+  .nav button:hover{background:var(--glass-2)}
+
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .dow{font-size:10px;color:var(--sub);padding:2px 0 3px;font-weight:700}
+  .sun{color:var(--red)} .sat{color:var(--accent)}
+  .d{position:relative;font-size:12px;font-weight:600;padding:6px 0 9px;border-radius:10px;cursor:pointer;user-select:none;transition:background .2s,transform .15s}
+  .d:hover{background:var(--glass-2);transform:scale(1.06)}
+  .d.empty{visibility:hidden}
+  .d.in{background:var(--range)}
+  .d.edge{background:var(--accent);color:#fff!important;box-shadow:0 4px 14px rgba(47,107,255,.45)}
+  .d.today{
+    background:rgba(255,255,255,.85);color:var(--red)!important;font-weight:800;
+    box-shadow:inset 0 1px 0 #fff,0 4px 16px rgba(255,77,106,.35);
+  }
+  @media (prefers-color-scheme: dark){.d.today{background:rgba(255,255,255,.92);color:#e8395a!important}}
+  .d.sel{box-shadow:inset 0 0 0 1.5px var(--text)}
+  .d.today.sel{box-shadow:inset 0 0 0 1.5px var(--red),0 4px 16px rgba(255,77,106,.35)}
+  .dots{position:absolute;left:0;right:0;bottom:3px;display:flex;justify-content:center;gap:2px}
+  .dots i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
+  .d.edge .dots i{background:#fff}
+  .d.today .dots i{background:var(--red)}
+  .dots i.done{opacity:.35}
+
+  .legend{display:flex;gap:10px;margin-top:9px;font-size:10px;color:var(--sub);flex-wrap:wrap;font-weight:600}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+  .todo{margin-top:10px;border-radius:16px;padding:11px}
+  .todo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .todo-date{font-size:13px;font-weight:800}
+  .todo-count{font-size:10px;color:var(--sub);font-weight:700;padding:2px 8px;border-radius:999px;background:var(--glass-3)}
+  .todo-count:empty{display:none}
+  .add{display:flex;gap:6px;margin-bottom:6px}
+  .add input{flex:1;min-width:0;background:var(--glass-3);border:1px solid var(--edge-soft);color:var(--text);border-radius:999px;padding:7px 12px;font-size:12px;font-family:inherit;outline:none;transition:border-color .2s,background .2s}
+  .add input::placeholder{color:var(--sub)}
+  .add input:focus{border-color:var(--accent);background:var(--glass-2)}
+  .add button{background:var(--accent);color:#fff;border:none;border-radius:999px;padding:0 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px rgba(47,107,255,.35)}
+  ul{list-style:none;max-height:120px;overflow-y:auto}
+  li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:10px;font-size:12px;font-weight:500}
+  li:hover{background:var(--glass-3)}
+  li input{accent-color:var(--accent);cursor:pointer;width:14px;height:14px}
+  li span{flex:1;word-break:break-all}
+  li.done span{text-decoration:line-through;color:var(--sub)}
+  li .del{background:none;border:none;color:var(--sub);cursor:pointer;font-size:12px;opacity:0;transition:opacity .2s}
+  li:hover .del{opacity:1}
+  .empty-msg{font-size:11px;color:var(--sub);padding:3px 6px}
+</style>
+</head>
+<body>
+<div class="stage">
+  
+  <div class="card glass">
+    <div class="head">
+      <div><div class="label">CALENDAR</div><div class="month" id="month"></div></div>
+      <div class="nav glass">
+        <button id="prev" title="이전 달">‹</button>
+        <button id="today" title="오늘">•</button>
+        <button id="next" title="다음 달">›</button>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="legend">
+      <span><i style="background:var(--red)"></i>오늘</span>
+      <span><i style="background:var(--range);box-shadow:inset 0 0 0 1px var(--accent)"></i>수업 기간</span>
+      <span><i style="background:var(--accent)"></i>시작·종료</span>
+      <span><i style="background:var(--accent);border-radius:50%;width:5px;height:5px"></i>할 일</span>
+    </div>
+
+    <div class="todo glass">
+      <div class="todo-head">
+        <div class="todo-date" id="selDate"></div>
+        <div class="todo-count" id="count"></div>
+      </div>
+      <form class="add" id="form">
+        <input id="input" placeholder="할 일 입력 후 Enter" maxlength="100" autocomplete="off">
+        <button type="submit">추가</button>
+      </form>
+      <ul id="list"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ▼ 수업 기간: 진행률 위젯의 ⚙️ 설정값을 같이 씀 (없으면 기본값)
+  const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  let course = { start: '2026-07-21', end: '2027-03-09' };
+  try { course = Object.assign(course, JSON.parse(localStorage.getItem('notion-course-settings')) || {}); } catch (e) {}
+  const START = parseD(course.start);
+  const END   = parseD(course.end);
+  const KEY = 'notion-calendar-todos';
+
+  const z = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const key = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  const TODAY = z(new Date());
+  const WEEK = ['일','월','화','수','목','금','토'];
+
+  let todos = {};
+  try { todos = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { todos = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(todos)); } catch (e) {} };
+
+  let view = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+  let sel = TODAY;
+
+  function renderCal(){
+    const y = view.getFullYear(), m = view.getMonth();
+    document.getElementById('month').textContent = y + '. ' + String(m+1).padStart(2,'0');
+    const g = document.getElementById('grid');
+    g.innerHTML = '';
+    WEEK.forEach((w, i) => {
+      const e = document.createElement('div');
+      e.className = 'dow' + (i===0 ? ' sun' : i===6 ? ' sat' : '');
+      e.textContent = w; g.appendChild(e);
+    });
+    const first = new Date(y, m, 1).getDay();
+    const days = new Date(y, m+1, 0).getDate();
+    for (let i = 0; i < first; i++) {
+      const e = document.createElement('div'); e.className = 'd empty'; e.textContent = '0'; g.appendChild(e);
+    }
+    for (let d = 1; d <= days; d++) {
+      const dt = new Date(y, m, d), w = dt.getDay();
+      let c = 'd' + (w===0 ? ' sun' : w===6 ? ' sat' : '');
+      if (dt >= START && dt <= END) c += ' in';
+      if (+dt === +START || +dt === +END) c += ' edge';
+      if (+dt === +TODAY) c += ' today';
+      if (+dt === +sel) c += ' sel';
+      const e = document.createElement('div');
+      e.className = c; e.textContent = d;
+      const list = todos[key(dt)] || [];
+      if (list.length) {
+        const dots = document.createElement('div'); dots.className = 'dots';
+        list.slice(0, 3).forEach(t => { const i = document.createElement('i'); if (t.done) i.className = 'done'; dots.appendChild(i); });
+        e.appendChild(dots);
+      }
+      e.onclick = () => { sel = dt; render(); document.getElementById('input').focus(); };
+      g.appendChild(e);
+    }
+  }
+
+  function renderTodo(){
+    const k = key(sel);
+    const list = todos[k] || [];
+    document.getElementById('selDate').textContent =
+      (sel.getMonth()+1) + '월 ' + sel.getDate() + '일 (' + WEEK[sel.getDay()] + ')' + (+sel === +TODAY ? ' · 오늘' : '');
+    const done = list.filter(t => t.done).length;
+    document.getElementById('count').textContent = list.length ? done + ' / ' + list.length : '';
+    const ul = document.getElementById('list');
+    ul.innerHTML = '';
+    if (!list.length) {
+      const p = document.createElement('div'); p.className = 'empty-msg'; p.textContent = '할 일이 없어요';
+      ul.appendChild(p); return;
+    }
+    list.forEach((t, i) => {
+      const li = document.createElement('li'); if (t.done) li.className = 'done';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = t.done;
+      cb.onchange = () => { t.done = cb.checked; save(); render(); };
+      const sp = document.createElement('span'); sp.textContent = t.text;
+      const del = document.createElement('button'); del.className = 'del'; del.textContent = '✕'; del.title = '삭제';
+      del.onclick = () => { list.splice(i, 1); if (!list.length) delete todos[k]; save(); render(); };
+      li.append(cb, sp, del); ul.appendChild(li);
+    });
+  }
+
+  function render(){ renderCal(); renderTodo(); }
+
+  document.getElementById('form').onsubmit = e => {
+    e.preventDefault();
+    const inp = document.getElementById('input');
+    const text = inp.value.trim();
+    if (!text) return;
+    const k = key(sel);
+    (todos[k] = todos[k] || []).push({ text, done: false });
+    inp.value = ''; save(); render();
+  };
+  document.getElementById('prev').onclick = () => { view.setMonth(view.getMonth()-1); renderCal(); };
+  document.getElementById('next').onclick = () => { view.setMonth(view.getMonth()+1); renderCal(); };
+  document.getElementById('today').onclick = () => { view = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); sel = TODAY; render(); };
+
+  render();
+</script>
+</body>
+</html>

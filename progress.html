@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress</title>
+<style>
+  /* ── Liquid Glass 테마 ── */
+  :root{
+    --page:#ffffff;
+    --b1:#7fb2ff; --b2:#c59bff; --b3:#7fe3d4; --b4:#ffb4cf; --base:linear-gradient(160deg,#f1f4fa,#e4e9f3);
+    --glass:rgba(255,255,255,.34); --glass-2:rgba(255,255,255,.5); --glass-3:rgba(255,255,255,.22);
+    --edge:rgba(255,255,255,.75); --edge-soft:rgba(255,255,255,.35);
+    --text:#1d2433; --sub:rgba(29,36,51,.55); --accent:#2f6bff; --accent2:#9b6bff; --red:#ff4d6a;
+    --track:rgba(29,36,51,.1); --shadow:rgba(40,60,120,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --page:#191919;
+      --b1:#2a5bd7; --b2:#7a3fd1; --b3:#118a7e; --b4:#b8336a; --base:linear-gradient(160deg,#23262d,#16181d);
+      --glass:rgba(255,255,255,.08); --glass-2:rgba(255,255,255,.16); --glass-3:rgba(255,255,255,.05);
+      --edge:rgba(255,255,255,.35); --edge-soft:rgba(255,255,255,.12);
+      --text:#f3f5fa; --sub:rgba(243,245,250,.55); --accent:#8fb4ff; --accent2:#d1a8ff; --red:#ff7a8f;
+      --track:rgba(255,255,255,.1); --shadow:rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--page)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Pretendard","Apple SD Gothic Neo","Segoe UI",sans-serif;color:var(--text);padding:2px;-webkit-font-smoothing:antialiased}
+
+  .stage{position:relative;border-radius:24px;overflow:hidden;padding:12px;background:var(--base)}
+
+  .glass{
+    position:relative;background:var(--glass);
+    -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+    border:1px solid var(--edge-soft);
+    box-shadow:inset 0 1px 0 var(--edge),inset 0 -1px 1px var(--edge-soft),0 10px 30px var(--shadow);
+  }
+  .glass::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(160deg,rgba(255,255,255,.45) 0%,rgba(255,255,255,.08) 28%,transparent 55%);
+    mix-blend-mode:overlay;
+  }
+  .card{border-radius:20px;padding:16px}
+  .card > *{position:relative}
+
+  .top{display:flex;justify-content:space-between;align-items:flex-start}
+  .label{font-size:10px;letter-spacing:.08em;color:var(--sub);font-weight:700}
+  .course{font-size:16px;font-weight:800;letter-spacing:-.02em;margin-top:1px}
+  .gear{border-radius:999px;width:32px;height:32px;color:var(--text);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:transform .3s}
+  .gear:hover{transform:rotate(60deg)}
+
+  .row{display:flex;align-items:center;gap:18px;margin-top:14px}
+  .ring{position:relative;width:108px;height:108px;flex:none;border-radius:50%}
+  .ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring b{font-size:22px;font-weight:800;letter-spacing:-.03em}
+  .ring span{font-size:9px;color:var(--sub);font-weight:700;letter-spacing:.06em}
+  .dday{font-size:32px;font-weight:900;letter-spacing:-.03em;line-height:1;
+    background:linear-gradient(120deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .dsub{font-size:11px;color:var(--sub);margin-top:6px;font-weight:600}
+
+  .bar{height:10px;border-radius:99px;overflow:hidden;margin:16px 0 6px;padding:2px}
+  .bar .track{height:100%;border-radius:99px;background:var(--track);overflow:hidden}
+  .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6);transition:width 1s ease}
+  .range{display:flex;justify-content:space-between;font-size:10px;color:var(--sub);font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+  .stat{border-radius:14px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:16px;font-weight:800}
+  .stat span{font-size:9px;color:var(--sub);font-weight:700}
+
+  /* 설정 패널 */
+  .panel{position:absolute;inset:12px;border-radius:20px;padding:16px;display:none;flex-direction:column;z-index:5;
+    background:var(--glass-2)}
+  .panel.open{display:flex;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+  .panel > *{position:relative}
+  .panel h3{font-size:14px;font-weight:800;margin-bottom:12px}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:10px;color:var(--sub);font-weight:700;letter-spacing:.04em;margin-bottom:4px}
+  .field input{width:100%;background:var(--glass-3);border:1px solid var(--edge-soft);color:var(--text);border-radius:12px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none;color-scheme:light dark}
+  .field input:focus{border-color:var(--accent)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .err{font-size:11px;color:var(--red);min-height:14px;font-weight:600}
+  .btns{display:flex;gap:6px;margin-top:auto}
+  .btns button{flex:1;border:none;border-radius:999px;padding:9px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .save{background:var(--accent);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px rgba(47,107,255,.35)}
+  .cancel{background:var(--glass-3);color:var(--text);border:1px solid var(--edge-soft)!important}
+  .reset{background:none;color:var(--sub);flex:0 0 auto!important;padding:9px 6px!important}
+</style>
+</head>
+<body>
+<div class="stage">
+  
+  <div class="card glass">
+    <div class="top">
+      <div>
+        <div class="label">PROGRESS</div>
+        <div class="course" id="course"></div>
+      </div>
+      <button class="gear glass" id="gear" title="설정">⚙️</button>
+    </div>
+    <div class="row">
+      <div class="ring glass">
+        <svg width="108" height="108" viewBox="0 0 108 108">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent2)"/>
+            </linearGradient>
+          </defs>
+          <circle cx="54" cy="54" r="44" fill="none" stroke="var(--track)" stroke-width="9"/>
+          <circle id="arc" cx="54" cy="54" r="44" fill="none" stroke="url(#g)" stroke-width="9"
+                  stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"
+                  style="transition:stroke-dashoffset 1s ease"/>
+        </svg>
+        <div class="num"><b id="pct">0%</b><span>DONE</span></div>
+      </div>
+      <div><div class="dday" id="dday"></div><div class="dsub" id="dsub"></div></div>
+    </div>
+    <div class="bar glass"><div class="track"><div class="fill" id="fill"></div></div></div>
+    <div class="range"><span id="startTxt"></span><span id="endTxt"></span></div>
+    <div class="stats">
+      <div class="stat glass"><b id="passed">0</b><span>지난 날</span></div>
+      <div class="stat glass"><b id="left">0</b><span>남은 날</span></div>
+      <div class="stat glass"><b id="weeks">0</b><span>남은 주</span></div>
+    </div>
+  </div>
+
+  <form class="panel glass" id="panel">
+    <h3>⚙️ 진행률 설정</h3>
+    <div class="field">
+      <label for="fName">과정 이름</label>
+      <input id="fName" maxlength="30">
+    </div>
+    <div class="two">
+      <div class="field"><label for="fStart">시작일</label><input type="date" id="fStart" required></div>
+      <div class="field"><label for="fEnd">종료일</label><input type="date" id="fEnd" required></div>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="btns">
+      <button type="button" class="reset" id="reset">기본값</button>
+      <button type="button" class="cancel" id="cancel">취소</button>
+      <button type="submit" class="save">저장</button>
+    </div>
+  </form>
+</div>
+<script>
+  // ▼ 기본값 (설정에서 저장하면 그 값이 우선)
+  const DEFAULT = { name: '하이브리드 클라우드 과정', start: '2026-07-21', end: '2027-03-09' };
+  const KEY = 'notion-course-settings';   // 캘린더 위젯과 공유
+
+  const load = () => {
+    try { return Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem(KEY)) || {}); }
+    catch (e) { return Object.assign({}, DEFAULT); }
+  };
+  const store = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const short = s => s.slice(2).replace(/-/g, '.');
+  const z = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff = (a, b) => Math.round((z(a) - z(b)) / 864e5);
+  const $ = id => document.getElementById(id);
+  const C = 276.5;
+
+  function render(){
+    const s = load();
+    const START = parse(s.start), END = parse(s.end), today = z(new Date());
+    const total = diff(END, START);
+    const passed = Math.min(Math.max(diff(today, START), 0), total);
+    const left = total - passed;
+    const pct = total > 0 ? passed / total * 100 : 0;
+
+    $('course').textContent = s.name || DEFAULT.name;
+    $('startTxt').textContent = short(s.start) + ' 시작';
+    $('endTxt').textContent = short(s.end) + ' 종료';
+    $('pct').textContent = pct.toFixed(1) + '%';
+    $('passed').textContent = passed;
+    $('left').textContent = left;
+    $('weeks').textContent = Math.ceil(left / 7);
+    $('dday').textContent = today < START ? 'D-' + diff(START, today) + ' 시작'
+                         : left > 0 ? 'D-' + left : (left === 0 ? 'D-DAY' : '완료 🎉');
+    $('dsub').textContent = today < START ? '아직 시작 전이에요' : '전체 ' + total + '일 중 ' + passed + '일째';
+    requestAnimationFrame(() => {
+      $('fill').style.width = pct + '%';
+      $('arc').style.strokeDashoffset = C * (1 - pct / 100);
+    });
+  }
+
+  function openPanel(s){
+    s = s || load();
+    $('fName').value = s.name; $('fStart').value = s.start; $('fEnd').value = s.end; $('err').textContent = '';
+    $('panel').classList.add('open');
+  }
+
+  $('gear').onclick = () => openPanel();
+  $('cancel').onclick = () => $('panel').classList.remove('open');
+  $('reset').onclick = () => openPanel(DEFAULT);
+  $('panel').onsubmit = e => {
+    e.preventDefault();
+    const s = { name: $('fName').value.trim() || DEFAULT.name, start: $('fStart').value, end: $('fEnd').value };
+    if (!s.start || !s.end) { $('err').textContent = '날짜를 모두 입력해줘'; return; }
+    if (parse(s.end) <= parse(s.start)) { $('err').textContent = '종료일은 시작일보다 뒤여야 해'; return; }
+    store(s);
+    $('panel').classList.remove('open');
+    render();
+  };
+
+  render();
+</script>
+</body>
+</html>
